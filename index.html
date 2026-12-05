@@ -111,6 +111,14 @@ h2 em,h1 em{font-family:var(--script);font-style:normal;font-weight:400;color:va
 
 /* hero */
 .hero{padding-top:calc(var(--nav-h) + clamp(28px,6vw,72px));padding-bottom:clamp(48px,7vw,96px);overflow:hidden}
+.hero{position:relative}
+.hero-grid{position:relative;z-index:1}
+#petals{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.logo-badge{animation:bob 6s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.hero .btn-blue{position:relative;overflow:hidden}
+.hero .btn-blue::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.45),transparent);transform:skewX(-20deg);animation:sheen 5s ease-in-out 2s infinite}
+@keyframes sheen{0%,60%{left:-60%}100%{left:140%}}
 .hero-grid{display:grid;gap:44px;align-items:center}
 .pill{display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border-radius:999px;border:1px solid var(--line-2);background:var(--paper-2);font-size:11.5px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--blue)}
 .hero h1{font-size:clamp(46px,7vw,92px);margin:22px 0 18px;font-weight:600;line-height:1}
@@ -272,7 +280,7 @@ footer a:hover{color:var(--blue)}
 .rv{opacity:0;transform:translateY(24px);transition:opacity .9s cubic-bezier(.2,.7,.2,1),transform .9s cubic-bezier(.2,.7,.2,1);transition-delay:var(--d,0s)}
 .rv.in{opacity:1;transform:none}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.rv{opacity:1;transform:none;transition:none}*{transition-duration:.01ms!important}}
+@media (prefers-reduced-motion:reduce){.logo-badge,.hero .btn-blue::after{animation:none}#petals{display:none}html{scroll-behavior:auto}.rv{opacity:1;transform:none;transition:none}*{transition-duration:.01ms!important}}
 
 @media (min-width:640px){
   .ctas{flex-direction:row}
@@ -339,6 +347,7 @@ footer a:hover{color:var(--blue)}
 
 <main>
 <section class="hero" id="fooldal">
+  <canvas id="petals" aria-hidden="true"></canvas>
   <div class="wrap hero-grid">
     <div class="rv">
       <span class="pill"><svg class="ms" aria-hidden="true" focusable="false" style="font-size:16px"><use href="#i-spa-f"/></svg>Kozmetika · Abda</span>
@@ -658,6 +667,49 @@ footer a:hover{color:var(--blue)}
   bg.addEventListener('click',function(){tg(!mn.classList.contains('open'))});
   mn.querySelectorAll('a').forEach(function(a){a.addEventListener('click',function(){tg(false)})});
   addEventListener('resize',function(){if(innerWidth>=960)tg(false)});
+  (function(){
+    var cv=document.getElementById('petals');
+    if(!cv||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+    var cx=cv.getContext('2d'),W=0,H=0,dpr=Math.min(devicePixelRatio||1,2),items=[],run=false,vis=true,raf=0;
+    var cols=['185,163,227','205,184,240','155,134,214','170,190,245'];
+    function rnd(a,b){return a+Math.random()*(b-a)}
+    function make(initial){
+      var sp=Math.random()<.22;
+      return {sp:sp,x:rnd(0,W),y:initial?rnd(0,H):rnd(-40,-10),s:sp?rnd(5,10):rnd(7,14),vy:sp?0:rnd(.25,.6),vx:rnd(-.15,.3),
+        r:rnd(0,6.28),vr:rnd(-.012,.012),ph:rnd(0,6.28),c:cols[(Math.random()*cols.length)|0],a:rnd(.35,.7)};
+    }
+    function size(){
+      var r=cv.getBoundingClientRect();W=r.width;H=r.height;cv.width=W*dpr;cv.height=H*dpr;cx.setTransform(dpr,0,0,dpr,0,0);
+      var n=W<700?9:16;items=[];for(var i=0;i<n;i++)items.push(make(true));
+    }
+    function petal(o){
+      cx.save();cx.translate(o.x,o.y);cx.rotate(o.r);cx.scale(1,.62+.38*Math.abs(Math.sin(o.ph)));
+      cx.beginPath();cx.moveTo(0,-o.s);cx.bezierCurveTo(o.s*.9,-o.s*.5,o.s*.7,o.s*.6,0,o.s);cx.bezierCurveTo(-o.s*.7,o.s*.6,-o.s*.9,-o.s*.5,0,-o.s);
+      cx.fillStyle='rgba('+o.c+','+o.a+')';cx.fill();cx.restore();
+    }
+    function spark(o,t){
+      var k=.5+.5*Math.sin(t/700+o.ph),s=o.s*(.4+.6*k);
+      cx.save();cx.translate(o.x,o.y);cx.rotate(.785*0);cx.globalAlpha=.25+.6*k;cx.fillStyle='rgb(111,140,240)';
+      cx.beginPath();cx.moveTo(0,-s);cx.quadraticCurveTo(0,0,s,0);cx.quadraticCurveTo(0,0,0,s);cx.quadraticCurveTo(0,0,-s,0);cx.quadraticCurveTo(0,0,0,-s);cx.fill();cx.restore();
+    }
+    function frame(t){
+      raf=0;if(!run||!vis)return;
+      cx.clearRect(0,0,W,H);
+      for(var i=0;i<items.length;i++){
+        var o=items[i];
+        if(o.sp){spark(o,t);if(Math.sin(t/700+o.ph)<-.98){o.x=rnd(0,W);o.y=rnd(0,H)}continue}
+        o.y+=o.vy;o.x+=o.vx+Math.sin(t/1400+o.ph)*.35;o.r+=o.vr;o.ph+=.02;
+        if(o.y>H+20||o.x>W+30){items[i]=make(false);items[i].x=rnd(-20,W)}
+        else petal(o);
+      }
+      raf=requestAnimationFrame(frame);
+    }
+    function go(){if(!raf&&run&&vis)raf=requestAnimationFrame(frame)}
+    size();run=true;go();
+    addEventListener('resize',function(){size()});
+    document.addEventListener('visibilitychange',function(){run=!document.hidden;go()});
+    if('IntersectionObserver' in window)new IntersectionObserver(function(es){vis=es[0].isIntersecting;go()}).observe(cv);
+  })();
   var mb=document.getElementById('mapbtn');
   if(mb)mb.addEventListener('click',function(){var h=document.getElementById('map'),f=document.createElement('iframe');f.title='Anna Fénypont Kozmetika térkép';f.referrerPolicy='no-referrer-when-downgrade';f.src='https://www.google.com/maps?q=9151+Abda+D%C3%B3zsa+utca+28%2FA&output=embed';h.textContent='';h.appendChild(f)});
   var lb=document.getElementById('lb'),lbi=document.getElementById('lbimg');
