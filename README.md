@@ -2,7 +2,7 @@
 
 Egyoldalas, reszponzív weboldal (fehér háttér, kék szöveg) az abdai Anna Fénypont Kozmetikának.
 
-- `index.html` – az oldal (saját CSS, külső függőség csak a Google Fonts)
+- `index.html` – az oldal (saját CSS, betűtípusok a `fonts/` mappában; külső szolgáltatás csak a térkép gombnyomásra)
 - `img/` – logó, fotók és árlisták
 - `robots.txt`
 
